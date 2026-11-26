@@ -54,7 +54,7 @@ class ObstacleStop(Node):
         msg = Twist()
         # TODO: 次の決まりで msg.linear.x（前に進む速さ）を決める。
         #   1. まだ /laser1 が届いていない（self.no_data が True）なら、0.0（止まる）
-        #   2. 正面に物があり（self.front が None でない）、self.front が self.stop_distance より小さいなら、0.0
+        #   2. self.front が None でなく、self.stop_distance より小さいなら、0.0
         #   3. それ以外なら、self.speed
         self.pub.publish(msg)
         front = '3.5 m より遠い' if self.front is None else f'{self.front:.2f} m'
