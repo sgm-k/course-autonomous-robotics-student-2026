@@ -85,7 +85,7 @@ ros2 launch course_robot localization.launch.py map:=$HOME/maps/week06.yaml
 ros2 launch course_robot navigation.launch.py map:=$HOME/maps/week06.yaml
 ```
 
-MVSimは`/clock`をpublishしないため、本教材の設定では`use_sim_time: false`です。
+MVSimはシミュレータの時刻を`/clock`にpublishします。上の起動ファイルでは、SLAM・AMCL・Nav2・RViz2を`use_sim_time: true`にして、この時刻に合わせています。
 
 ## 更新
 

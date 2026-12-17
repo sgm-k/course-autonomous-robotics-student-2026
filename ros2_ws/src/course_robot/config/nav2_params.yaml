@@ -230,6 +230,9 @@ local_costmap:
 global_costmap:
   global_costmap:
     ros__parameters:
+      # 地図の座標（map）は、RViz2 ではじめの位置を教えるまでできない。既定の 60 秒を過ぎると
+      # Nav2 の起動が止まってしまうので、10 分まで待つ。
+      initial_transform_timeout: 600.0
       update_frequency: 1.0
       publish_frequency: 1.0
       global_frame: map
@@ -378,7 +381,8 @@ collision_monitor:
     cmd_vel_in_topic: "cmd_vel_smoothed"
     cmd_vel_out_topic: "cmd_vel"
     state_topic: "collision_monitor_state"
-    # MVSim のスキャンは scan_relay を通るので少し遅れる。止まりすぎないよう、待つ時間を長めにする。
+    # スキャンは scan_relay を通るので少し遅れる。止まりすぎないよう、待つ時間を長めにする。
+    # （時刻は MVSim の /clock にそろえてある。course.launch.py の use_sim_time を参照）
     transform_tolerance: 0.5
     source_timeout: 2.0
     base_shift_correction: True

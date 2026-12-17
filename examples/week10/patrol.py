@@ -35,6 +35,10 @@ def make_pose(navigator, x, y, yaw_deg):
 def main():
     rclpy.init()
     navigator = BasicNavigator()
+    # 自己位置推定（AMCL）の今の位置を受け取るまで待つ（RViz2 で、はじめの位置を教えておく）。
+    # 受け取る前に次の行に進むと、はじめの位置が (0, 0) に戻されることがある
+    while not navigator.initial_pose_received:
+        rclpy.spin_once(navigator, timeout_sec=0.5)
     navigator.waitUntilNav2Active(localizer='amcl')   # Nav2 の準備ができるまで待つ
 
     for i, (x, y, yaw) in enumerate(WAYPOINTS, start=1):

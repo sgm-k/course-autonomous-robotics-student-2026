@@ -1,4 +1,10 @@
-"""Relay MVSim LaserScan messages with ROS wall-clock timestamps."""
+"""
+Relay MVSim LaserScan messages from /laser1 to /scan with the node's clock.
+
+course.launch.py runs this node with use_sim_time:=true, so the stamp is the MVSim
+clock (/clock), the same clock as MVSim's TF. Do not stamp scans with wall time:
+the MVSim clock falls slowly behind wall time, and TF lookups then fail.
+"""
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -19,7 +25,10 @@ class ScanRelay(Node):
 
     def relay(self, message: LaserScan) -> None:
         """Replace the simulator stamp and republish the scan."""
-        message.header.stamp = self.get_clock().now().to_msg()
+        now = self.get_clock().now()
+        if now.nanoseconds == 0:
+            return  # /clock has not arrived yet
+        message.header.stamp = now.to_msg()
         self.publisher.publish(message)
 
 

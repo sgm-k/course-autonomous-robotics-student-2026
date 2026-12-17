@@ -28,6 +28,7 @@ def make_mvsim(context):
             'publish_tf_odom2baselink': LaunchConfiguration('publish_odom_tf'),
             'force_publish_vehicle_namespace': False,
             'publish_log_topics': False,
+            # MVSim itself publishes /clock, so it keeps its own clock.
             'use_sim_time': False,
             'realtime_factor': LaunchConfiguration('realtime_factor'),
         }],
@@ -43,6 +44,7 @@ def generate_launch_description():
         course_share, 'config', 'course.rviz')
 
     use_rviz = LaunchConfiguration('use_rviz')
+    use_sim_time = LaunchConfiguration('use_sim_time')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -63,12 +65,20 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'realtime_factor', default_value='1.0',
             description='MVSim speed relative to wall time'),
+        # MVSim stamps its TF and sensor data with its own simulated time and publishes it
+        # on /clock. The simulated time falls slowly behind wall time (about 1.3 ms per
+        # second, measured with MVSim 1.4.0), so ROS nodes that mix the two clocks fail
+        # after a few minutes. The nodes started here (and Nav2, AMCL, SLAM) follow /clock.
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='true',
+            description='true: scan_relay and RViz2 use the MVSim clock (/clock)'),
         OpaqueFunction(function=make_mvsim),
         Node(
             package='course_robot',
             executable='scan_relay',
             name='scan_relay',
             output='screen',
+            parameters=[{'use_sim_time': use_sim_time}],
         ),
         Node(
             condition=IfCondition(use_rviz),
@@ -77,5 +87,6 @@ def generate_launch_description():
             name='rviz2',
             arguments=['-d', rviz_config],
             output='screen',
+            parameters=[{'use_sim_time': use_sim_time}],
         ),
     ])

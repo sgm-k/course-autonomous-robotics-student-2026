@@ -4,9 +4,25 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+                            RegisterEventHandler)
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
+
+
+def after_clock(actions):
+    """
+    Start the given actions after MVSim publishes its first /clock message.
+
+    Nodes with use_sim_time read time 0 until /clock arrives. Nav2 started
+    before that can give up at once, because its waits are counted from time 0.
+    """
+    wait = ExecuteProcess(
+        cmd=['ros2', 'topic', 'echo', '--once', '--qos-reliability', 'best_effort',
+             '/clock', 'rosgraph_msgs/msg/Clock'],
+        output='log')
+    return [wait, RegisterEventHandler(OnProcessExit(target_action=wait, on_exit=actions))]
 
 
 def generate_launch_description():
@@ -47,18 +63,22 @@ def generate_launch_description():
                 'world': world,
                 'do_fake_localization': 'false',
                 'publish_odom_tf': 'true',
+                'use_sim_time': 'true',
             }.items(),
         ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(
-                os.path.join(nav2_share, 'launch', 'bringup_launch.py')),
-            launch_arguments={
-                'slam': 'False',
-                'map': map_file,
-                'params_file': params_file,
-                'use_sim_time': 'false',
-                'autostart': 'true',
-                'use_composition': 'False',
-            }.items(),
-        ),
+        *after_clock([
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    os.path.join(nav2_share, 'launch', 'bringup_launch.py')),
+                launch_arguments={
+                    'slam': 'False',
+                    'map': map_file,
+                    'params_file': params_file,
+                    # Follow the MVSim clock (/clock); see course.launch.py.
+                    'use_sim_time': 'true',
+                    'autostart': 'true',
+                    'use_composition': 'False',
+                }.items(),
+            ),
+        ]),
     ])
